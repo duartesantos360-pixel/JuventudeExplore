@@ -9,6 +9,9 @@ navigationCompose = "2.8.5"
 splashscreen = "1.0.1"
 osmdroid = "6.1.20"
 coil = "2.7.0"
+googleServices = "4.4.2"
+firebaseBom = "33.7.0"
+coroutinesPlayServices = "1.9.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -29,8 +32,15 @@ androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscree
 osmdroid-android = { group = "org.osmdroid", name = "osmdroid-android", version.ref = "osmdroid" }
 # Fotografias das pousadas carregadas da internet
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
+# Firebase (CP3): a BoM escolhe versoes compativeis entre si
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
+firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
+# Permite usar await() nas tarefas do Firebase dentro de corrotinas
+kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutinesPlayServices" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }

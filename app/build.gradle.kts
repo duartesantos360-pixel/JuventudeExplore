@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    // Le o google-services.json (ligacao ao projeto Firebase)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -50,5 +52,10 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.osmdroid.android)
     implementation(libs.coil.compose)
+    // Firebase: login (Auth) e base de dados na nuvem (Firestore)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.kotlinx.coroutines.play.services)
     debugImplementation(libs.androidx.ui.tooling)
 }
