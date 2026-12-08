@@ -2,6 +2,7 @@ package pt.ipvc.juventudeexplore.ui.navigation
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.DateRange
@@ -33,6 +34,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import pt.ipvc.juventudeexplore.R
+import pt.ipvc.juventudeexplore.ui.components.ACarregar
+import pt.ipvc.juventudeexplore.ui.components.ErroCarregamento
 import pt.ipvc.juventudeexplore.ui.screens.explorar.ExplorarScreen
 import pt.ipvc.juventudeexplore.ui.screens.mapa.MapaScreen
 import pt.ipvc.juventudeexplore.ui.screens.perfil.ContaScreen
@@ -47,6 +50,7 @@ import pt.ipvc.juventudeexplore.ui.theme.Azul
 import pt.ipvc.juventudeexplore.ui.theme.Branco
 import pt.ipvc.juventudeexplore.ui.theme.Cinzento
 import pt.ipvc.juventudeexplore.ui.viewmodel.JuventudeExploreViewModel
+import pt.ipvc.juventudeexplore.ui.viewmodel.PousadaViewModel
 
 private data class ItemMenu(val rota: String, val titulo: Int, val icone: ImageVector)
 
@@ -178,14 +182,23 @@ fun JuventudeExploreApp() {
             composable(
                 Rotas.POUSADA,
                 arguments = listOf(navArgument("id") { type = NavType.IntType })
-            ) { entrada ->
-                PousadaDetalheScreen(
-                    pousadaId = entrada.arguments?.getInt("id") ?: 0,
-                    onVoltar = { navController.voltar() },
-                    onComoChegar = { navController.navigate(Rotas.comoChegar(it)) },
-                    onAbrirRoteiro = { navController.navigate(Rotas.roteiro(it)) },
-                    onReservar = { navController.navigate(Rotas.reserva(it)) }
-                )
+            ) {
+                // CP3: cada ecra tem o seu ViewModel; o "id" da rota chega-lhe pelo SavedStateHandle
+                val vmPousada: PousadaViewModel = viewModel()
+                val estadoPousada by vmPousada.uiState.collectAsState()
+                val erroPousada = estadoPousada.erro
+                when {
+                    estadoPousada.aCarregar -> ACarregar("A carregar a pousada...", Modifier.statusBarsPadding())
+                    erroPousada != null -> ErroCarregamento(erroPousada, { vmPousada.carregar() }, Modifier.statusBarsPadding())
+                    else -> PousadaDetalheScreen(
+                        pousada = estadoPousada.pousada,
+                        roteiro = estadoPousada.roteiro,
+                        onVoltar = { navController.voltar() },
+                        onComoChegar = { navController.navigate(Rotas.comoChegar(it)) },
+                        onAbrirRoteiro = { navController.navigate(Rotas.roteiro(it)) },
+                        onReservar = { navController.navigate(Rotas.reserva(it)) }
+                    )
+                }
             }
             composable(
                 Rotas.RESERVA,
@@ -200,11 +213,18 @@ fun JuventudeExploreApp() {
             composable(
                 Rotas.COMO_CHEGAR,
                 arguments = listOf(navArgument("id") { type = NavType.IntType })
-            ) { entrada ->
-                ComoChegarScreen(
-                    pousadaId = entrada.arguments?.getInt("id") ?: 0,
-                    onVoltar = { navController.voltar() }
-                )
+            ) {
+                val vmPousada: PousadaViewModel = viewModel()
+                val estadoPousada by vmPousada.uiState.collectAsState()
+                val erroPousada = estadoPousada.erro
+                when {
+                    estadoPousada.aCarregar -> ACarregar("A carregar...", Modifier.statusBarsPadding())
+                    erroPousada != null -> ErroCarregamento(erroPousada, { vmPousada.carregar() }, Modifier.statusBarsPadding())
+                    else -> ComoChegarScreen(
+                        pousada = estadoPousada.pousada,
+                        onVoltar = { navController.voltar() }
+                    )
+                }
             }
             composable(
                 Rotas.ROTEIRO,
