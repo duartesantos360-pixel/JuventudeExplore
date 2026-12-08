@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import pt.ipvc.juventudeexplore.R
 import pt.ipvc.juventudeexplore.data.DadosExemplo
 import pt.ipvc.juventudeexplore.data.model.Pousada
+import pt.ipvc.juventudeexplore.data.model.Roteiro
 import pt.ipvc.juventudeexplore.ui.components.BotaoAmarelo
 import pt.ipvc.juventudeexplore.ui.components.BotaoAzul
 import pt.ipvc.juventudeexplore.ui.components.BotaoContorno
@@ -62,14 +63,15 @@ import pt.ipvc.juventudeexplore.ui.theme.Unbounded
 import pt.ipvc.juventudeexplore.util.formatarPreco
 
 @Composable
+// CP3: recebe a pousada e o roteiro do PousadaViewModel (ja nao le o DadosExemplo)
 fun PousadaDetalheScreen(
-    pousadaId: Int,
+    pousada: Pousada?,
+    roteiro: Roteiro?,
     onVoltar: () -> Unit,
     onComoChegar: (Int) -> Unit,
     onAbrirRoteiro: (Int) -> Unit,
     onReservar: (Int) -> Unit
 ) {
-    val pousada = DadosExemplo.pousada(pousadaId)
     // Por agora o coração só muda neste ecrã (ainda não fica guardado)
     var favorito by rememberSaveable { mutableStateOf(false) }
 
@@ -80,8 +82,6 @@ fun PousadaDetalheScreen(
         }
         return
     }
-
-    val roteiro = DadosExemplo.roteiroDaPousada(pousada.id)
 
     Column(Modifier.fillMaxSize()) {
         Column(
@@ -243,6 +243,9 @@ private fun ItemAcessibilidade(texto: String, disponivel: Boolean, modifier: Mod
 @Composable
 private fun FichaDaPousadaPreview() {
     JuventudeExploreTheme(escuro = false) {
-        PousadaDetalheScreen(pousadaId = 38, onVoltar = {}, onComoChegar = {}, onAbrirRoteiro = {}, onReservar = {})
+        PousadaDetalheScreen(
+            pousada = DadosExemplo.pousada(38),
+            roteiro = DadosExemplo.roteiroDaPousada(38),
+            onVoltar = {}, onComoChegar = {}, onAbrirRoteiro = {}, onReservar = {})
     }
 }

@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import pt.ipvc.juventudeexplore.R
 import pt.ipvc.juventudeexplore.data.DadosExemplo
 import pt.ipvc.juventudeexplore.data.model.ModoTrajeto
+import pt.ipvc.juventudeexplore.data.model.Pousada
 import pt.ipvc.juventudeexplore.ui.components.BotaoAmarelo
 import pt.ipvc.juventudeexplore.ui.components.Cabecalho
 import pt.ipvc.juventudeexplore.ui.components.CaixaBranca
@@ -60,9 +61,9 @@ import pt.ipvc.juventudeexplore.util.abrirTrajeto
 import pt.ipvc.juventudeexplore.util.minutosAPe
 
 @Composable
-fun ComoChegarScreen(pousadaId: Int, onVoltar: () -> Unit) {
+// CP3: recebe a pousada do PousadaViewModel (ja nao le o DadosExemplo)
+fun ComoChegarScreen(pousada: Pousada?, onVoltar: () -> Unit) {
     val context = LocalContext.current
-    val pousada = DadosExemplo.pousada(pousadaId)
     var modo by rememberSaveable { mutableStateOf(ModoTrajeto.TRANSPORTES) }
 
     Column(
@@ -218,6 +219,6 @@ private fun CampoLocal(texto: String) {
 @Composable
 private fun ComoChegarPreview() {
     JuventudeExploreTheme(escuro = false) {
-        ComoChegarScreen(pousadaId = 38, onVoltar = {})
+        ComoChegarScreen(pousada = DadosExemplo.pousada(38), onVoltar = {})
     }
 }
