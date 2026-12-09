@@ -45,9 +45,11 @@ import pt.ipvc.juventudeexplore.R
 import pt.ipvc.juventudeexplore.data.DadosExemplo
 import pt.ipvc.juventudeexplore.data.model.Pousada
 import pt.ipvc.juventudeexplore.data.model.Roteiro
+import pt.ipvc.juventudeexplore.ui.components.ACarregar
 import pt.ipvc.juventudeexplore.ui.components.BotaoRedondo
 import pt.ipvc.juventudeexplore.ui.components.CaixaPreco
 import pt.ipvc.juventudeexplore.ui.components.ChipFiltro
+import pt.ipvc.juventudeexplore.ui.components.ErroCarregamento
 import pt.ipvc.juventudeexplore.ui.components.EstiloMarcador
 import pt.ipvc.juventudeexplore.ui.components.EtiquetaTriangulo
 import pt.ipvc.juventudeexplore.ui.components.FotoPousada
@@ -64,6 +66,9 @@ import pt.ipvc.juventudeexplore.util.formatarPreco
 
 @Composable
 fun MapaScreen(
+    aCarregar: Boolean,
+    erro: String?,
+    onTentarDeNovo: () -> Unit,
     pousadas: List<Pousada>,
     roteiros: List<Roteiro>,
     pesquisa: String,
@@ -149,6 +154,21 @@ fun MapaScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChipFiltro(stringResource(R.string.camada_pousadas), true) { }
                 ChipFiltro(stringResource(R.string.camada_patrimonio), verPatrimonio) { verPatrimonio = !verPatrimonio }
+            }
+        }
+
+        // CP3: aviso por cima do mapa enquanto carrega ou se o pedido falhar
+        if (aCarregar || erro != null) {
+            Surface(
+                shape = RectangleShape,
+                color = Branco,
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp)
+            ) {
+                if (erro != null) ErroCarregamento(erro, onTentarDeNovo)
+                else ACarregar("A carregar pousadas...")
             }
         }
 
@@ -240,6 +260,9 @@ private fun CartaoPousadaMapa(
 private fun MapaPreview() {
     JuventudeExploreTheme(escuro = false) {
         MapaScreen(
+            aCarregar = false,
+            erro = null,
+            onTentarDeNovo = {},
             pousadas = DadosExemplo.pousadas,
             roteiros = DadosExemplo.roteiros,
             pesquisa = "",

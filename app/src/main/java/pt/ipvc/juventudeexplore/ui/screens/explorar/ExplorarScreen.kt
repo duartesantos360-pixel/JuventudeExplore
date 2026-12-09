@@ -38,8 +38,10 @@ import androidx.compose.ui.unit.dp
 import pt.ipvc.juventudeexplore.R
 import pt.ipvc.juventudeexplore.data.DadosExemplo
 import pt.ipvc.juventudeexplore.data.model.Pousada
+import pt.ipvc.juventudeexplore.ui.components.ACarregar
 import pt.ipvc.juventudeexplore.ui.components.CartaoPousada
 import pt.ipvc.juventudeexplore.ui.components.ChipFiltro
+import pt.ipvc.juventudeexplore.ui.components.ErroCarregamento
 import pt.ipvc.juventudeexplore.ui.components.LinhasTopograficas
 import pt.ipvc.juventudeexplore.ui.components.Logotipo
 import pt.ipvc.juventudeexplore.ui.components.TituloDestaque
@@ -56,6 +58,9 @@ import pt.ipvc.juventudeexplore.ui.viewmodel.Filtro
 // (pousadas, pesquisa, filtro) e avisa-o quando o utilizador muda alguma coisa.
 @Composable
 fun ExplorarScreen(
+    aCarregar: Boolean,
+    erro: String?,
+    onTentarDeNovo: () -> Unit,
     pousadas: List<Pousada>,
     pesquisa: String,
     filtro: Filtro,
@@ -84,44 +89,51 @@ fun ExplorarScreen(
             }
         }
 
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TituloSecao(stringResource(R.string.expl_n_pousadas, pousadas.size), Modifier.weight(1f))
-                Row(
-                    Modifier
-                        .minimumInteractiveComponentSize()
-                        .clickable(role = Role.Button, onClick = onVerMapa),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(Modifier.width(16.dp).height(2.dp).background(TextoEscuro))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.expl_ver_mapa), style = MaterialTheme.typography.labelSmall, color = TextoEscuro)
+        // CP3: enquanto as pousadas vem do Firestore, ou se o pedido falhar
+        when {
+            aCarregar -> item { ACarregar("A carregar pousadas...") }
+            erro != null -> item { ErroCarregamento(erro, onTentarDeNovo) }
+            else -> {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TituloSecao(stringResource(R.string.expl_n_pousadas, pousadas.size), Modifier.weight(1f))
+                        Row(
+                            Modifier
+                                .minimumInteractiveComponentSize()
+                                .clickable(role = Role.Button, onClick = onVerMapa),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(Modifier.width(16.dp).height(2.dp).background(TextoEscuro))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.expl_ver_mapa), style = MaterialTheme.typography.labelSmall, color = TextoEscuro)
+                        }
+                    }
                 }
-            }
-        }
 
-        if (pousadas.isEmpty()) {
-            item {
-                Text(
-                    stringResource(R.string.expl_sem_resultados),
-                    color = Cinzento,
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
-            }
-        }
+                if (pousadas.isEmpty()) {
+                    item {
+                        Text(
+                            stringResource(R.string.expl_sem_resultados),
+                            color = Cinzento,
+                            modifier = Modifier.padding(horizontal = 20.dp)
+                        )
+                    }
+                }
 
-        items(pousadas, key = { it.id }) { pousada ->
-            Box(Modifier.padding(horizontal = 20.dp)) {
-                CartaoPousada(
-                    pousada = pousada,
-                    onClick = { onAbrirPousada(pousada.id) },
-                    onReservar = { onReservar(pousada.id) }
-                )
+                items(pousadas, key = { it.id }) { pousada ->
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        CartaoPousada(
+                            pousada = pousada,
+                            onClick = { onAbrirPousada(pousada.id) },
+                            onReservar = { onReservar(pousada.id) }
+                        )
+                    }
+                }
             }
         }
     }
@@ -202,6 +214,9 @@ private fun Destaque(pesquisa: String, onPesquisa: (String) -> Unit) {
 private fun ExplorarPreview() {
     JuventudeExploreTheme(escuro = false) {
         ExplorarScreen(
+            aCarregar = false,
+            erro = null,
+            onTentarDeNovo = {},
             pousadas = DadosExemplo.pousadas,
             pesquisa = "",
             filtro = Filtro.TODAS,

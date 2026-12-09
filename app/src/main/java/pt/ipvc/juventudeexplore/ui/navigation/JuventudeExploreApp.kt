@@ -132,6 +132,9 @@ fun JuventudeExploreApp() {
                 val vm: ExplorarViewModel = viewModel()
                 val estado by vm.uiState.collectAsState()
                 ExplorarScreen(
+                    aCarregar = estado.aCarregar,
+                    erro = estado.erro,
+                    onTentarDeNovo = { vm.carregar() },
                     pousadas = estado.pousadas,
                     pesquisa = estado.pesquisa,
                     filtro = estado.filtro,
@@ -146,6 +149,9 @@ fun JuventudeExploreApp() {
                 val vm: MapaViewModel = viewModel()
                 val estado by vm.uiState.collectAsState()
                 MapaScreen(
+                    aCarregar = estado.aCarregar,
+                    erro = estado.erro,
+                    onTentarDeNovo = { vm.carregar() },
                     pousadas = estado.pousadas,
                     roteiros = estado.roteiros,
                     pesquisa = estado.pesquisa,
