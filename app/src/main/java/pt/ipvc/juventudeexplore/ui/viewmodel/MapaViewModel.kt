@@ -1,0 +1,65 @@
+package pt.ipvc.juventudeexplore.ui.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import pt.ipvc.juventudeexplore.data.model.Pousada
+import pt.ipvc.juventudeexplore.data.model.Roteiro
+import pt.ipvc.juventudeexplore.data.repository.JuventudeRepositorio
+
+// O que o ecra Mapa mostra
+data class MapaUiState(
+    // true enquanto as pousadas estao a vir do Firestore
+    val aCarregar: Boolean = true,
+    // mensagem de erro (null = sem erro)
+    val erro: String? = null,
+    // texto escrito na pesquisa do mapa
+    val pesquisa: String = "",
+    // pousadas que aparecem no mapa
+    val pousadas: List<Pousada> = emptyList(),
+    // roteiros (para os pontos de patrimonio)
+    val roteiros: List<Roteiro> = emptyList()
+)
+
+// ViewModel do ecra Mapa
+class MapaViewModel : ViewModel() {
+
+    private val repositorio = JuventudeRepositorio.instancia
+
+    private val _uiState = MutableStateFlow(MapaUiState())
+    val uiState: StateFlow<MapaUiState> = _uiState.asStateFlow()
+
+    init {
+        carregar()
+    }
+
+    fun carregar() {
+        _uiState.update { it.copy(aCarregar = true, erro = null) }
+        viewModelScope.launch {
+            // O pedido ao Firestore e feito no repositorio; aqui so se recebe o resultado
+            val erro = repositorio.carregarPousadas()     // null = correu bem
+            _uiState.update { it.copy(aCarregar = false, erro = erro) }
+            atualizarLista()
+        }
+    }
+
+    fun mudarPesquisa(texto: String) {
+        _uiState.update { it.copy(pesquisa = texto) }
+        atualizarLista()
+    }
+
+    // Pousadas cuja cidade ou nome contem a pesquisa
+    private fun atualizarLista() {
+        val texto = _uiState.value.pesquisa.trim()
+        val pousadas = repositorio.pousadas().filter {
+            texto.isBlank() ||
+                it.cidade.contains(texto, ignoreCase = true) ||
+                it.nome.contains(texto, ignoreCase = true)
+        }
+        _uiState.update { it.copy(pousadas = pousadas, roteiros = repositorio.roteiros()) }
+    }
+}

@@ -49,8 +49,10 @@ import pt.ipvc.juventudeexplore.ui.screens.roteiros.RoteirosScreen
 import pt.ipvc.juventudeexplore.ui.theme.Azul
 import pt.ipvc.juventudeexplore.ui.theme.Branco
 import pt.ipvc.juventudeexplore.ui.theme.Cinzento
-import pt.ipvc.juventudeexplore.ui.viewmodel.JuventudeExploreViewModel
+import pt.ipvc.juventudeexplore.ui.viewmodel.ExplorarViewModel
+import pt.ipvc.juventudeexplore.ui.viewmodel.MapaViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.PousadaViewModel
+import pt.ipvc.juventudeexplore.ui.viewmodel.RoteirosViewModel
 
 private data class ItemMenu(val rota: String, val titulo: Int, val icone: ImageVector)
 
@@ -89,11 +91,6 @@ fun JuventudeExploreApp() {
     val entradaAtual by navController.currentBackStackEntryAsState()
     val rotaAtual = entradaAtual?.destination?.route
 
-    // Um so ViewModel para a app toda: os ecras partilham o mesmo estado
-    val vm: JuventudeExploreViewModel = viewModel()
-    // Sempre que o estado muda, os ecras que o usam redesenham-se
-    val estado by vm.uiState.collectAsState()
-
     Scaffold(
         // Cada ecrã trata da barra de estado (para o cabeçalho e as fotos ficarem por baixo dela)
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -129,7 +126,11 @@ fun JuventudeExploreApp() {
             modifier = Modifier.padding(padding)
         ) {
             // ---------- Separadores da barra de baixo ----------
+            // CP3: cada ecra tem o seu ViewModel. O viewModel() dentro de cada
+            // composable(...) fica ligado a esse ecra (a entrada da navegacao).
             composable(Rotas.EXPLORAR) {
+                val vm: ExplorarViewModel = viewModel()
+                val estado by vm.uiState.collectAsState()
                 ExplorarScreen(
                     pousadas = estado.pousadas,
                     pesquisa = estado.pesquisa,
@@ -142,6 +143,8 @@ fun JuventudeExploreApp() {
                 )
             }
             composable(Rotas.MAPA) {
+                val vm: MapaViewModel = viewModel()
+                val estado by vm.uiState.collectAsState()
                 MapaScreen(
                     pousadas = estado.pousadas,
                     roteiros = estado.roteiros,
@@ -153,6 +156,8 @@ fun JuventudeExploreApp() {
                 )
             }
             composable(Rotas.ROTEIROS) {
+                val vm: RoteirosViewModel = viewModel()
+                val estado by vm.uiState.collectAsState()
                 RoteirosScreen(
                     roteiros = estado.roteiros,
                     regioes = estado.regioes,
