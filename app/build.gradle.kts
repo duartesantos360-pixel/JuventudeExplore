@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     // Le o google-services.json (ligacao ao projeto Firebase)
     alias(libs.plugins.google.services)
+    // CP4: gera o codigo do Room a partir das anotacoes (@Entity, @Dao, @Database)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -57,5 +59,9 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.kotlinx.coroutines.play.services)
+    // Room (CP4): base de dados local que fica guardada no telemovel
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
     debugImplementation(libs.androidx.ui.tooling)
 }

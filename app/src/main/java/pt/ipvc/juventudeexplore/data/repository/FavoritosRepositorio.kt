@@ -1,0 +1,28 @@
+package pt.ipvc.juventudeexplore.data.repository
+
+import android.content.Context
+import kotlinx.coroutines.flow.Flow
+import pt.ipvc.juventudeexplore.data.local.BaseDados
+import pt.ipvc.juventudeexplore.data.local.FavoritoDao
+import pt.ipvc.juventudeexplore.data.local.FavoritoEntidade
+
+// Unica porta de entrada para os favoritos guardados no telemovel (Room).
+// Os ViewModels pedem aqui; nao falam diretamente com a base de dados.
+class FavoritosRepositorio(private val dao: FavoritoDao) {
+
+    // Numeros das pousadas favoritas (atualiza-se sozinho quando a tabela muda)
+    fun idsFavoritos(): Flow<List<Int>> = dao.idsFavoritos()
+
+    // Se uma pousada esta nos favoritos
+    fun eFavorito(pousadaId: Int): Flow<Boolean> = dao.eFavorito(pousadaId)
+
+    // Marca ou desmarca uma pousada
+    suspend fun mudarFavorito(pousadaId: Int, favorito: Boolean) {
+        if (favorito) dao.adicionar(FavoritoEntidade(pousadaId))
+        else dao.remover(pousadaId)
+    }
+
+    companion object {
+        fun obter(context: Context) = FavoritosRepositorio(BaseDados.obter(context).favoritoDao())
+    }
+}
