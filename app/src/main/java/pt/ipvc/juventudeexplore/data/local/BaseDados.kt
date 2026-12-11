@@ -1,0 +1,34 @@
+package pt.ipvc.juventudeexplore.data.local
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+
+// A base de dados local da app (ficheiro "juventude_explore.db" no telemovel).
+// entities: as tabelas. version: sobe sempre que se muda uma tabela.
+@Database(entities = [FavoritoEntidade::class], version = 1, exportSchema = false)
+abstract class BaseDados : RoomDatabase() {
+
+    abstract fun favoritoDao(): FavoritoDao
+
+    companion object {
+        // Uma so ligacao a base de dados para a app toda
+        @Volatile
+        private var instancia: BaseDados? = null
+
+        fun obter(context: Context): BaseDados =
+            instancia ?: synchronized(this) {
+                instancia ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    BaseDados::class.java,
+                    "juventude_explore.db"
+                )
+                    // Se a versao mudar e nao houver migracao, apaga e cria as tabelas de novo
+                    // (serve enquanto a app esta a ser desenvolvida)
+                    .fallbackToDestructiveMigration()
+                    .build()
+                    .also { instancia = it }
+            }
+    }
+}

@@ -27,10 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -64,17 +60,17 @@ import pt.ipvc.juventudeexplore.util.formatarPreco
 
 @Composable
 // CP3: recebe a pousada e o roteiro do PousadaViewModel (ja nao le o DadosExemplo)
+// CP4: o coracao vem do ViewModel (favorito guardado no Room)
 fun PousadaDetalheScreen(
     pousada: Pousada?,
     roteiro: Roteiro?,
+    favorito: Boolean,
+    onFavorito: () -> Unit,
     onVoltar: () -> Unit,
     onComoChegar: (Int) -> Unit,
     onAbrirRoteiro: (Int) -> Unit,
     onReservar: (Int) -> Unit
 ) {
-    // Por agora o coração só muda neste ecrã (ainda não fica guardado)
-    var favorito by rememberSaveable { mutableStateOf(false) }
-
     if (pousada == null) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Cabecalho(stringResource(R.string.det_pousada), onVoltar)
@@ -103,7 +99,7 @@ fun PousadaDetalheScreen(
                     BotaoRedondo(
                         if (favorito) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                         stringResource(if (favorito) R.string.det_remover_favorito else R.string.det_adicionar_favorito),
-                        { favorito = !favorito },
+                        onFavorito,
                         tint = if (favorito) Laranja else Azul
                     )
                 }
@@ -246,6 +242,8 @@ private fun FichaDaPousadaPreview() {
         PousadaDetalheScreen(
             pousada = DadosExemplo.pousada(38),
             roteiro = DadosExemplo.roteiroDaPousada(38),
+            favorito = true,
+            onFavorito = {},
             onVoltar = {}, onComoChegar = {}, onAbrirRoteiro = {}, onReservar = {})
     }
 }

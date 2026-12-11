@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import pt.ipvc.juventudeexplore.R
 import pt.ipvc.juventudeexplore.data.DadosExemplo
+import pt.ipvc.juventudeexplore.data.model.Pousada
 import pt.ipvc.juventudeexplore.ui.components.BotaoAzul
 import pt.ipvc.juventudeexplore.ui.components.Cabecalho
 import pt.ipvc.juventudeexplore.ui.components.CartaoPousada
@@ -49,13 +50,14 @@ import pt.ipvc.juventudeexplore.ui.theme.JuventudeExploreTheme
 import pt.ipvc.juventudeexplore.ui.theme.TextoEscuro
 
 @Composable
+// CP4: as favoritas vem do PerfilViewModel (guardadas no Room) e o nome de quem tem sessao
 fun PerfilScreen(
+    nomeSessao: String?,
+    favoritas: List<Pousada>,
     onAbrirPousada: (Int) -> Unit,
     onReservar: (Int) -> Unit,
     onEntrar: () -> Unit
 ) {
-    // Favoritas de exemplo (ainda não são guardadas)
-    val favoritas = listOfNotNull(DadosExemplo.pousada(30), DadosExemplo.pousada(20))
     // 0 = igual ao telemóvel, 1 = claro, 2 = escuro (por agora só muda o botão escolhido)
     var aparencia by rememberSaveable { mutableStateOf(0) }
 
@@ -91,7 +93,7 @@ fun PerfilScreen(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            stringResource(R.string.perfil_ola_viajante),
+                            if (nomeSessao != null) "Olá, $nomeSessao!" else stringResource(R.string.perfil_ola_viajante),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = TextoEscuro
@@ -103,8 +105,14 @@ fun PerfilScreen(
                         )
                     }
                 }
-                Text(stringResource(R.string.perfil_sem_conta), style = MaterialTheme.typography.bodySmall, color = Cinzento)
-                BotaoAzul(stringResource(R.string.perfil_entrar), onClick = onEntrar, modifier = Modifier.fillMaxWidth())
+                if (nomeSessao != null) {
+                    // Com sessao iniciada: o botao abre a conta (para terminar a sessao)
+                    Text("Tens a sessão iniciada. As favoritas ficam guardadas neste telemóvel.", style = MaterialTheme.typography.bodySmall, color = Cinzento)
+                    BotaoAzul("A minha conta", onClick = onEntrar, modifier = Modifier.fillMaxWidth())
+                } else {
+                    Text(stringResource(R.string.perfil_sem_conta), style = MaterialTheme.typography.bodySmall, color = Cinzento)
+                    BotaoAzul(stringResource(R.string.perfil_entrar), onClick = onEntrar, modifier = Modifier.fillMaxWidth())
+                }
             }
         }
 
@@ -130,6 +138,17 @@ fun PerfilScreen(
         // Favoritas
         item {
             TituloSecao(stringResource(R.string.perfil_favoritas), Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+        }
+        // CP4: sem favoritas guardadas, explica como se marca uma
+        if (favoritas.isEmpty()) {
+            item {
+                Text(
+                    "Ainda não tens favoritas. Abre uma pousada e carrega no coração.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Cinzento,
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+            }
         }
         items(favoritas, key = { it.id }) { pousada ->
             Box(Modifier.padding(horizontal = 20.dp)) {
@@ -159,6 +178,10 @@ fun PerfilScreen(
 @Composable
 private fun PerfilPreview() {
     JuventudeExploreTheme(escuro = false) {
-        PerfilScreen(onAbrirPousada = {}, onReservar = {}, onEntrar = {})
+        PerfilScreen(
+            nomeSessao = null,
+            favoritas = listOfNotNull(DadosExemplo.pousada(30), DadosExemplo.pousada(20)),
+            onAbrirPousada = {}, onReservar = {}, onEntrar = {}
+        )
     }
 }

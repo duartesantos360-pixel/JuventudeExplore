@@ -16,6 +16,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -51,6 +52,7 @@ import pt.ipvc.juventudeexplore.ui.theme.Branco
 import pt.ipvc.juventudeexplore.ui.theme.Cinzento
 import pt.ipvc.juventudeexplore.ui.viewmodel.ExplorarViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.MapaViewModel
+import pt.ipvc.juventudeexplore.ui.viewmodel.PerfilViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.PousadaViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.RoteirosViewModel
 
@@ -179,7 +181,14 @@ fun JuventudeExploreApp() {
                 )
             }
             composable(Rotas.PERFIL) {
+                // CP4: favoritas (Room) e sessao vem do PerfilViewModel
+                val vm: PerfilViewModel = viewModel()
+                val estado by vm.uiState.collectAsState()
+                // Sempre que o Perfil aparece (ex.: ao voltar da Conta), le de novo quem tem sessao
+                LaunchedEffect(Unit) { vm.atualizarSessao() }
                 PerfilScreen(
+                    nomeSessao = estado.nomeSessao,
+                    favoritas = estado.favoritas,
                     onAbrirPousada = { navController.navigate(Rotas.pousada(it)) },
                     onReservar = { navController.navigate(Rotas.reserva(it)) },
                     onEntrar = { navController.navigate(Rotas.CONTA) }
@@ -204,6 +213,8 @@ fun JuventudeExploreApp() {
                     else -> PousadaDetalheScreen(
                         pousada = estadoPousada.pousada,
                         roteiro = estadoPousada.roteiro,
+                        favorito = estadoPousada.favorito,
+                        onFavorito = { vmPousada.mudarFavorito() },
                         onVoltar = { navController.voltar() },
                         onComoChegar = { navController.navigate(Rotas.comoChegar(it)) },
                         onAbrirRoteiro = { navController.navigate(Rotas.roteiro(it)) },
