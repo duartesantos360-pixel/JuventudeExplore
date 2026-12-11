@@ -2,11 +2,6 @@ package pt.ipvc.juventudeexplore.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.FirebaseNetworkException
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
-import com.google.firebase.auth.FirebaseAuthInvalidUserException
-import com.google.firebase.auth.FirebaseAuthUserCollisionException
-import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,13 +15,13 @@ data class ContaUiState(
     val emailSessao: String? = null,
     // nome de quem tem sessao iniciada
     val nomeSessao: String? = null,
-    // true enquanto o pedido ao Firebase esta a decorrer
+    // true enquanto espera pela resposta
     val aCarregar: Boolean = false,
     // mensagem de erro para mostrar (null = sem erro)
     val erro: String? = null
 )
 
-// Estado e logica do login. O ecra so mostra e chama estas funcoes.
+// Estado do ecra de login. Nao fala com o Firebase: pede tudo ao ContaRepositorio.
 class ContaViewModel : ViewModel() {
 
     private val repositorio = ContaRepositorio()
@@ -58,33 +53,21 @@ class ContaViewModel : ViewModel() {
         _uiState.update { ContaUiState() }
     }
 
-    // Faz o pedido ao Firebase numa corrotina e trata do "a carregar" e dos erros
-    private fun executar(pedido: suspend () -> Unit) {
+    // Espera pela resposta do repositorio numa corrotina e atualiza o estado.
+    // pedido devolve null se correu bem, ou a mensagem de erro.
+    private fun executar(pedido: suspend () -> String?) {
         if (_uiState.value.aCarregar) return   // evita dois pedidos ao mesmo tempo
         _uiState.update { it.copy(aCarregar = true, erro = null) }
         viewModelScope.launch {
-            try {
-                pedido()
-                _uiState.update {
-                    it.copy(
-                        aCarregar = false,
-                        emailSessao = repositorio.emailAtual(),
-                        nomeSessao = repositorio.nomeAtual()
-                    )
-                }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(aCarregar = false, erro = mensagemDeErro(e)) }
+            val erro = pedido()
+            _uiState.update {
+                it.copy(
+                    aCarregar = false,
+                    erro = erro,
+                    emailSessao = repositorio.emailAtual(),
+                    nomeSessao = repositorio.nomeAtual()
+                )
             }
         }
-    }
-
-    // Traduz os erros do Firebase para mensagens que o utilizador percebe
-    private fun mensagemDeErro(e: Exception): String = when (e) {
-        is FirebaseAuthWeakPasswordException -> "A palavra-passe tem de ter pelo menos 6 caracteres."
-        is FirebaseAuthUserCollisionException -> "Ja existe uma conta com este email."
-        is FirebaseAuthInvalidUserException -> "Nao existe nenhuma conta com este email."
-        is FirebaseAuthInvalidCredentialsException -> "Email ou palavra-passe incorretos."
-        is FirebaseNetworkException -> "Sem ligacao a internet. Tenta outra vez."
-        else -> "Nao foi possivel concluir. Tenta outra vez."
     }
 }
