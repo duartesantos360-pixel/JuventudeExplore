@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import org.osmdroid.util.GeoPoint
 import pt.ipvc.juventudeexplore.R
 import pt.ipvc.juventudeexplore.data.DadosExemplo
+import pt.ipvc.juventudeexplore.data.model.Posicao
 import pt.ipvc.juventudeexplore.data.model.Pousada
 import pt.ipvc.juventudeexplore.data.model.Roteiro
 import pt.ipvc.juventudeexplore.ui.components.ACarregar
@@ -75,12 +77,17 @@ fun MapaScreen(
     onPesquisa: (String) -> Unit,
     onAbrirPousada: (Int) -> Unit,
     onReservar: (Int) -> Unit,
-    onVerLista: () -> Unit
+    onVerLista: () -> Unit,
+    // CP4: onde o telemovel esta (null = sem localizacao)
+    posicao: Posicao? = null,
+    onMinhaPosicao: () -> Unit = {}
 ) {
     // A pesquisa e as listas vem do ViewModel (partilhadas com o Explorar).
     // Aqui so fica o que e do proprio mapa: a pousada escolhida e a camada do patrimonio.
     var selecionadaId by rememberSaveable { mutableStateOf<Int?>(null) }
     var verPatrimonio by rememberSaveable { mutableStateOf(true) }
+    // CP4: true depois de carregar em "A minha posição" (o mapa centra-se em ti)
+    var centrarEmMim by rememberSaveable { mutableStateOf(false) }
 
     val selecionada = pousadas.find { it.id == selecionadaId }
 
@@ -101,24 +108,32 @@ fun MapaScreen(
                 )
             )
         }
+        // CP4: ponto azul onde o telemovel esta
+        if (posicao != null) {
+            add(MarcadorMapa("eu", posicao.latitude, posicao.longitude, EstiloMarcador.EU))
+        }
     }
 
     // Com uma pousada escolhida o mapa aproxima-se dela; sem nenhuma, mostra todas
-    val enquadrar = if (selecionada != null) {
-        listOf(GeoPoint(selecionada.latitude, selecionada.longitude))
-    } else {
-        pousadas.map { GeoPoint(it.latitude, it.longitude) }
+    val enquadrar = when {
+        selecionada != null -> listOf(GeoPoint(selecionada.latitude, selecionada.longitude))
+        // CP4: depois de carregar em "A minha posição", mostra onde estas
+        centrarEmMim && posicao != null -> listOf(GeoPoint(posicao.latitude, posicao.longitude))
+        else -> pousadas.map { GeoPoint(it.latitude, it.longitude) }
     }
 
     Box(Modifier.fillMaxSize()) {
         MapaOsm(
             marcadores = marcadores,
             enquadrar = enquadrar,
-            chaveEnquadramento = listOf(pesquisa, selecionadaId),
+            chaveEnquadramento = listOf(pesquisa, selecionadaId, centrarEmMim && posicao != null),
             modifier = Modifier.fillMaxSize(),
             zoomMaximo = 14.0,
             onMarcador = { id ->
-                if (id.startsWith("pousada:")) selecionadaId = id.removePrefix("pousada:").toInt()
+                if (id.startsWith("pousada:")) {
+                    selecionadaId = id.removePrefix("pousada:").toInt()
+                    centrarEmMim = false
+                }
             }
         )
 
@@ -136,6 +151,7 @@ fun MapaScreen(
                     onValueChange = {
                         onPesquisa(it)
                         selecionadaId = null
+                        centrarEmMim = false
                     },
                     placeholder = { Text(stringResource(R.string.mapa_pesquisa), color = Cinzento) },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = Azul) },
@@ -151,9 +167,20 @@ fun MapaScreen(
                 )
             }
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 ChipFiltro(stringResource(R.string.camada_pousadas), true) { }
                 ChipFiltro(stringResource(R.string.camada_patrimonio), verPatrimonio) { verPatrimonio = !verPatrimonio }
+                Spacer(Modifier.weight(1f))
+                // CP4: centra o mapa na posicao do telemovel (pede a permissao se for preciso)
+                BotaoRedondo(Icons.Filled.MyLocation, "A minha posição", {
+                    centrarEmMim = true
+                    selecionadaId = null
+                    onMinhaPosicao()
+                })
             }
         }
 

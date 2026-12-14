@@ -3,6 +3,9 @@
 
     <!-- Mapa (OpenStreetMap) e fotografias das pousadas -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- CP4: localizacao (o utilizador tem de aceitar quando a app pede) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
         android:allowBackup="true"
