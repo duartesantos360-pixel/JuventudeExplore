@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ import pt.ipvc.juventudeexplore.ui.theme.Branco
 import pt.ipvc.juventudeexplore.ui.theme.Cinzento
 import pt.ipvc.juventudeexplore.ui.theme.TextoEscuro
 import pt.ipvc.juventudeexplore.ui.theme.TextoSobreClaro
+import pt.ipvc.juventudeexplore.util.formatarKm
 
 /** Cabeçalho branco dos ecrãs (título + voltar opcional). */
 @Composable
@@ -72,7 +74,9 @@ fun Cabecalho(titulo: String, onVoltar: (() -> Unit)? = null, subtitulo: String?
 fun CartaoPousada(
     pousada: Pousada,
     onClick: () -> Unit,
-    onReservar: () -> Unit
+    onReservar: () -> Unit,
+    // CP4: distancia ate ao telemovel (null = sem localizacao, nao mostra)
+    distanciaKm: Double? = null
 ) {
     Surface(
         onClick = onClick,
@@ -100,6 +104,13 @@ fun CartaoPousada(
                     fontWeight = FontWeight.Normal,
                     color = Cinzento
                 )
+                if (distanciaKm != null) {
+                    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Place, contentDescription = null, tint = Azul, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("a ${formatarKm(distanciaKm)} de ti", style = MaterialTheme.typography.bodySmall, color = Azul)
+                    }
+                }
             }
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 CaixaPreco(pousada.precos.desde, Modifier.weight(1f))

@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Icon
@@ -68,7 +70,10 @@ fun ExplorarScreen(
     onFiltro: (Filtro) -> Unit,
     onAbrirPousada: (Int) -> Unit,
     onReservar: (Int) -> Unit,
-    onVerMapa: () -> Unit
+    onVerMapa: () -> Unit,
+    // CP4: distancia de cada pousada (vazio = sem localizacao)
+    distancias: Map<Int, Double> = emptyMap(),
+    onUsarLocalizacao: () -> Unit = {}
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -115,6 +120,27 @@ fun ExplorarScreen(
                     }
                 }
 
+                // CP4: sem localizacao, convida a ativar para ver as distancias
+                if (distancias.isEmpty()) {
+                    item {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button, onClick = onUsarLocalizacao)
+                                .padding(horizontal = 20.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Filled.MyLocation, contentDescription = null, tint = Azul, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "Usar a minha localização para ver as pousadas mais perto",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Azul
+                            )
+                        }
+                    }
+                }
+
                 if (pousadas.isEmpty()) {
                     item {
                         Text(
@@ -130,7 +156,8 @@ fun ExplorarScreen(
                         CartaoPousada(
                             pousada = pousada,
                             onClick = { onAbrirPousada(pousada.id) },
-                            onReservar = { onReservar(pousada.id) }
+                            onReservar = { onReservar(pousada.id) },
+                            distanciaKm = distancias[pousada.id]
                         )
                     }
                 }

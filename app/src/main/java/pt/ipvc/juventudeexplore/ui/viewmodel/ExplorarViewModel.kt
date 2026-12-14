@@ -1,16 +1,21 @@
 package pt.ipvc.juventudeexplore.ui.viewmodel
 
+import android.app.Application
 import androidx.annotation.StringRes
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pt.ipvc.juventudeexplore.R
+import pt.ipvc.juventudeexplore.data.dispositivo.LocalizacaoRepositorio
+import pt.ipvc.juventudeexplore.data.model.Posicao
 import pt.ipvc.juventudeexplore.data.model.Pousada
 import pt.ipvc.juventudeexplore.data.repository.JuventudeRepositorio
+import pt.ipvc.juventudeexplore.util.distanciaKm
 
 // Filtros por cima da lista de pousadas
 enum class Filtro(@StringRes val titulo: Int) {
@@ -30,14 +35,21 @@ data class ExplorarUiState(
     // filtro escolhido
     val filtro: Filtro = Filtro.TODAS,
     // pousadas ja filtradas
-    val pousadas: List<Pousada> = emptyList()
+    val pousadas: List<Pousada> = emptyList(),
+    // CP4: onde o telemovel esta (null = sem localizacao)
+    val posicao: Posicao? = null,
+    // CP4: distancia (km) de cada pousada ate ao telemovel, pelo numero da pousada
+    val distancias: Map<Int, Double> = emptyMap()
 )
 
 // ViewModel do ecra Explorar
-class ExplorarViewModel : ViewModel() {
+// CP4: AndroidViewModel, porque a localizacao precisa do contexto da app
+class ExplorarViewModel(aplicacao: Application) : AndroidViewModel(aplicacao) {
 
     // A mesma instancia do repositorio para a app toda (feito pelo Mota)
     private val repositorio = JuventudeRepositorio.instancia
+    private val localizacao = LocalizacaoRepositorio(aplicacao)
+    private var tarefaLocalizacao: Job? = null
 
     private val _uiState = MutableStateFlow(ExplorarUiState())
     val uiState: StateFlow<ExplorarUiState> = _uiState.asStateFlow()
@@ -68,6 +80,25 @@ class ExplorarViewModel : ViewModel() {
         atualizarLista()
     }
 
+    // CP4: true se ainda for preciso pedir a permissao ao utilizador
+    fun precisaPermissao(): Boolean = !localizacao.temPermissao()
+
+    // CP4: comeca a receber a posicao; a cada posicao nova recalcula as distancias
+    fun ligarLocalizacao() {
+        if (!localizacao.temPermissao() || tarefaLocalizacao != null) return
+        tarefaLocalizacao = viewModelScope.launch {
+            localizacao.posicoes().collect { posicao ->
+                _uiState.update { it.copy(posicao = posicao) }
+                atualizarLista()
+            }
+        }
+    }
+
+    fun desligarLocalizacao() {
+        tarefaLocalizacao?.cancel()
+        tarefaLocalizacao = null
+    }
+
     // Aplica a pesquisa (cidade ou nome) e o filtro a lista do repositorio
     private fun atualizarLista() {
         val estado = _uiState.value
@@ -77,11 +108,16 @@ class ExplorarViewModel : ViewModel() {
                 it.cidade.contains(texto, ignoreCase = true) ||
                 it.nome.contains(texto, ignoreCase = true)
         }
+        // CP4: com localizacao, calcula a distancia a cada pousada
+        val posicao = estado.posicao
+        val distancias: Map<Int, Double> = if (posicao == null) emptyMap() else
+            encontradas.associate { it.id to distanciaKm(posicao.latitude, posicao.longitude, it.latitude, it.longitude) }
         val pousadas = when (estado.filtro) {
-            Filtro.TODAS -> encontradas
+            // Com localizacao, "Todas" fica da mais perto para a mais longe
+            Filtro.TODAS -> if (posicao == null) encontradas else encontradas.sortedBy { distancias[it.id] }
             Filtro.MAIS_BARATAS -> encontradas.sortedBy { it.precos.desde }
             Filtro.ACESSIVEIS -> encontradas.filter { it.acessivel }
         }
-        _uiState.update { it.copy(pousadas = pousadas) }
+        _uiState.update { it.copy(pousadas = pousadas, distancias = distancias) }
     }
 }

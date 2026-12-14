@@ -1,5 +1,8 @@
 package pt.ipvc.juventudeexplore.ui.navigation
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -16,6 +19,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,6 +60,7 @@ import pt.ipvc.juventudeexplore.ui.viewmodel.PerfilViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.PousadaViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.ReservaViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.ReservasViewModel
+import pt.ipvc.juventudeexplore.ui.viewmodel.RoteiroViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.RoteirosViewModel
 
 private data class ItemMenu(val rota: String, val titulo: Int, val icone: ImageVector)
@@ -86,6 +91,20 @@ private fun NavHostController.irParaSeparador(rota: String) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+/**
+ * CP4: prepara o pedido de permissao de localizacao (a janela "Permitir que a app aceda a
+ * localizacao?"). Devolve a funcao que abre essa janela; a resposta chega a [onResposta].
+ */
+@Composable
+private fun lembrarPedidoLocalizacao(onResposta: (Boolean) -> Unit): () -> Unit {
+    val pedido = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { respostas ->
+        onResposta(respostas.values.any { it })
+    }
+    return {
+        pedido.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
 }
 
@@ -135,6 +154,12 @@ fun JuventudeExploreApp() {
             composable(Rotas.EXPLORAR) {
                 val vm: ExplorarViewModel = viewModel()
                 val estado by vm.uiState.collectAsState()
+                // CP4: a localizacao so esta ligada enquanto este ecra esta aberto
+                val pedirLocalizacao = lembrarPedidoLocalizacao { concedida -> if (concedida) vm.ligarLocalizacao() }
+                DisposableEffect(Unit) {
+                    vm.ligarLocalizacao()
+                    onDispose { vm.desligarLocalizacao() }
+                }
                 ExplorarScreen(
                     aCarregar = estado.aCarregar,
                     erro = estado.erro,
@@ -146,12 +171,19 @@ fun JuventudeExploreApp() {
                     onFiltro = { vm.mudarFiltro(it) },
                     onAbrirPousada = { navController.navigate(Rotas.pousada(it)) },
                     onReservar = { navController.navigate(Rotas.reserva(it)) },
-                    onVerMapa = { navController.irParaSeparador(Rotas.MAPA) }
+                    onVerMapa = { navController.irParaSeparador(Rotas.MAPA) },
+                    distancias = estado.distancias,
+                    onUsarLocalizacao = { if (vm.precisaPermissao()) pedirLocalizacao() else vm.ligarLocalizacao() }
                 )
             }
             composable(Rotas.MAPA) {
                 val vm: MapaViewModel = viewModel()
                 val estado by vm.uiState.collectAsState()
+                val pedirLocalizacao = lembrarPedidoLocalizacao { concedida -> if (concedida) vm.ligarLocalizacao() }
+                DisposableEffect(Unit) {
+                    vm.ligarLocalizacao()
+                    onDispose { vm.desligarLocalizacao() }
+                }
                 MapaScreen(
                     aCarregar = estado.aCarregar,
                     erro = estado.erro,
@@ -162,7 +194,9 @@ fun JuventudeExploreApp() {
                     onPesquisa = { vm.mudarPesquisa(it) },
                     onAbrirPousada = { navController.navigate(Rotas.pousada(it)) },
                     onReservar = { navController.navigate(Rotas.reserva(it)) },
-                    onVerLista = { navController.irParaSeparador(Rotas.EXPLORAR) }
+                    onVerLista = { navController.irParaSeparador(Rotas.EXPLORAR) },
+                    posicao = estado.posicao,
+                    onMinhaPosicao = { if (vm.precisaPermissao()) pedirLocalizacao() else vm.ligarLocalizacao() }
                 )
             }
             composable(Rotas.ROTEIROS) {
@@ -273,9 +307,26 @@ fun JuventudeExploreApp() {
             composable(
                 Rotas.ROTEIRO,
                 arguments = listOf(navArgument("id") { type = NavType.IntType })
-            ) { entrada ->
+            ) {
+                // CP4: bussola e localizacao no Roteiro a pe (RoteiroViewModel)
+                val vm: RoteiroViewModel = viewModel()
+                val estado by vm.uiState.collectAsState()
+                val pedirLocalizacao = lembrarPedidoLocalizacao { concedida -> if (concedida) vm.ligarSensores() }
+                // Os sensores so estao ligados enquanto este ecra esta aberto
+                DisposableEffect(Unit) {
+                    vm.ligarSensores()
+                    onDispose { vm.desligarSensores() }
+                }
                 RoteiroDetalheScreen(
-                    roteiroId = entrada.arguments?.getInt("id") ?: 0,
+                    roteiro = estado.roteiro,
+                    pousada = estado.pousada,
+                    paragem = estado.paragem,
+                    anguloSeta = estado.anguloSeta,
+                    distanciaKm = estado.distanciaKm,
+                    temBussola = estado.temBussola,
+                    temPosicao = estado.posicao != null,
+                    onEscolherParagem = { vm.escolherParagem(it) },
+                    onUsarLocalizacao = { if (vm.precisaPermissao()) pedirLocalizacao() else vm.ligarSensores() },
                     onVoltar = { navController.voltar() }
                 )
             }
