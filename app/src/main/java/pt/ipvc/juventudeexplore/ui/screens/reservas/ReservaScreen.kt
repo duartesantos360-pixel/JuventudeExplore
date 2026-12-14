@@ -22,10 +22,6 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -36,8 +32,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pt.ipvc.juventudeexplore.R
 import pt.ipvc.juventudeexplore.data.DadosExemplo
+import pt.ipvc.juventudeexplore.data.local.ReservaEntidade
+import pt.ipvc.juventudeexplore.data.local.codigo
 import pt.ipvc.juventudeexplore.data.model.Pousada
 import pt.ipvc.juventudeexplore.data.model.TipoQuarto
+import pt.ipvc.juventudeexplore.data.model.precoNoite
 import pt.ipvc.juventudeexplore.ui.components.BotaoAmarelo
 import pt.ipvc.juventudeexplore.ui.components.BotaoContorno
 import pt.ipvc.juventudeexplore.ui.components.Cabecalho
@@ -57,17 +56,27 @@ import pt.ipvc.juventudeexplore.ui.theme.Unbounded
 import pt.ipvc.juventudeexplore.util.formatarPreco
 
 /**
- * Ecrã de reserva (só o desenho e a navegação): escolher o quarto, escrever os dados e confirmar.
- * Ao confirmar mostra o ecrã de "Reserva confirmada!" (ainda não guarda nada).
+ * Ecrã de reserva: escolher o quarto, escrever os dados e confirmar.
+ * CP4: o estado vem do ReservaViewModel e ao confirmar a reserva fica guardada no Room.
  */
 @Composable
-fun ReservaScreen(pousadaId: Int, onVoltar: () -> Unit, onVerReservas: () -> Unit) {
-    val pousada = DadosExemplo.pousada(pousadaId)
-    var tipo by rememberSaveable { mutableStateOf(TipoQuarto.DORMITORIO) }
-    var nome by rememberSaveable { mutableStateOf("") }
-    var email by rememberSaveable { mutableStateOf("") }
-    var confirmada by rememberSaveable { mutableStateOf(false) }
-
+fun ReservaScreen(
+    pousada: Pousada?,
+    entrada: String,
+    saida: String,
+    tipo: TipoQuarto,
+    nome: String,
+    email: String,
+    erro: String?,
+    aGravar: Boolean,
+    reservaConfirmada: ReservaEntidade?,
+    onTipo: (TipoQuarto) -> Unit,
+    onNome: (String) -> Unit,
+    onEmail: (String) -> Unit,
+    onConfirmar: () -> Unit,
+    onVoltar: () -> Unit,
+    onVerReservas: () -> Unit
+) {
     if (pousada == null) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Cabecalho(stringResource(R.string.barra_reservar), onVoltar)
@@ -76,8 +85,8 @@ fun ReservaScreen(pousadaId: Int, onVoltar: () -> Unit, onVerReservas: () -> Uni
         return
     }
 
-    if (confirmada) {
-        ReservaConfirmada(pousada, tipo, nome, onVerReservas, onVoltar)
+    if (reservaConfirmada != null) {
+        ReservaConfirmada(pousada, reservaConfirmada, onVerReservas, onVoltar)
         return
     }
 
@@ -103,41 +112,40 @@ fun ReservaScreen(pousadaId: Int, onVoltar: () -> Unit, onVerReservas: () -> Uni
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextoData(stringResource(R.string.barra_entrada), "20/11/2026", Modifier.weight(1f))
-                TextoData(stringResource(R.string.barra_saida), "22/11/2026", Modifier.weight(1f))
+                TextoData(stringResource(R.string.barra_entrada), entrada, Modifier.weight(1f))
+                TextoData(stringResource(R.string.barra_saida), saida, Modifier.weight(1f))
                 TextoData(stringResource(R.string.barra_pessoas), "1", Modifier.weight(1f))
             }
 
             Spacer(Modifier.height(4.dp))
             TituloSecao(stringResource(R.string.res_tipo_quarto))
             TipoQuarto.entries.forEach { t ->
-                val preco = precoNoite(pousada, t)
+                val preco = pousada.precoNoite(t)
                 if (preco != null) {
-                    OpcaoQuarto(t, preco, selecionado = t == tipo, onClick = { tipo = t })
+                    OpcaoQuarto(t, preco, selecionado = t == tipo, onClick = { onTipo(t) })
                 }
             }
 
             Spacer(Modifier.height(4.dp))
             TituloSecao(stringResource(R.string.res_teus_dados))
-            CampoReserva(nome, { nome = it }, stringResource(R.string.res_nome))
-            CampoReserva(email, { email = it }, stringResource(R.string.res_email))
+            CampoReserva(nome, onNome, stringResource(R.string.res_nome))
+            CampoReserva(email, onEmail, stringResource(R.string.res_email))
+
+            // Mensagem se faltar o nome ou o email
+            if (erro != null) {
+                Text(erro, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            }
         }
 
         BotaoAmarelo(
-            stringResource(R.string.res_confirmar),
-            onClick = { confirmada = true },
+            if (aGravar) "A guardar..." else stringResource(R.string.res_confirmar),
+            onClick = onConfirmar,
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         )
     }
-}
-
-private fun precoNoite(pousada: Pousada, tipo: TipoQuarto): Double? = when (tipo) {
-    TipoQuarto.DORMITORIO -> pousada.precos.dormitorio
-    TipoQuarto.DUPLO -> pousada.precos.duplo
-    TipoQuarto.PRIVADO -> pousada.precos.privado
 }
 
 @Composable
@@ -193,16 +201,15 @@ private fun CampoReserva(valor: String, onValor: (String) -> Unit, rotulo: Strin
     )
 }
 
-/** Ecrã depois de confirmar a reserva. */
+/** Ecrã depois de confirmar a reserva (CP4: mostra a reserva que ficou guardada). */
 @Composable
 private fun ReservaConfirmada(
     pousada: Pousada,
-    tipo: TipoQuarto,
-    nome: String,
+    reserva: ReservaEntidade,
     onVerReservas: () -> Unit,
     onVoltar: () -> Unit
 ) {
-    val total = (precoNoite(pousada, tipo) ?: 0.0) * 2
+    val tipo = TipoQuarto.valueOf(reserva.tipoQuarto)
     Column(
         Modifier
             .fillMaxSize()
@@ -227,21 +234,19 @@ private fun ReservaConfirmada(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                EtiquetaTriangulo(stringResource(R.string.res_codigo_reserva, "JE-2026-0001"))
+                EtiquetaTriangulo(stringResource(R.string.res_codigo_reserva, reserva.codigo))
                 Text(pousada.nome, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TextoEscuro)
-                Text("20/11/2026 → 22/11/2026", color = TextoEscuro)
+                Text("${reserva.entrada} → ${reserva.saida}", color = TextoEscuro)
                 Text(
                     stringResource(R.string.res_detalhe, stringResource(tipo.titulo)),
                     style = MaterialTheme.typography.bodySmall,
                     color = Cinzento
                 )
-                if (nome.isNotBlank()) {
-                    Text(stringResource(R.string.ress_em_nome, nome), style = MaterialTheme.typography.bodySmall, color = Cinzento)
-                }
+                Text(stringResource(R.string.ress_em_nome, reserva.nome), style = MaterialTheme.typography.bodySmall, color = Cinzento)
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        stringResource(R.string.res_total, formatarPreco(total)),
+                        stringResource(R.string.res_total, formatarPreco(reserva.total)),
                         fontFamily = Unbounded,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
@@ -261,7 +266,13 @@ private fun ReservaConfirmada(
 @Composable
 private fun ReservarPreview() {
     JuventudeExploreTheme(escuro = false) {
-        ReservaScreen(pousadaId = 38, onVoltar = {}, onVerReservas = {})
+        ReservaScreen(
+            pousada = DadosExemplo.pousada(38),
+            entrada = "18/12/2026", saida = "20/12/2026",
+            tipo = TipoQuarto.DORMITORIO, nome = "", email = "", erro = null,
+            aGravar = false, reservaConfirmada = null,
+            onTipo = {}, onNome = {}, onEmail = {}, onConfirmar = {}, onVoltar = {}, onVerReservas = {}
+        )
     }
 }
 
@@ -271,8 +282,11 @@ private fun ReservaConfirmadaPreview() {
     JuventudeExploreTheme(escuro = false) {
         ReservaConfirmada(
             pousada = DadosExemplo.pousada(38)!!,
-            tipo = TipoQuarto.DORMITORIO,
-            nome = "Duarte",
+            reserva = ReservaEntidade(
+                id = 1, pousadaId = 38, tipoQuarto = "DORMITORIO", nome = "Miguel",
+                email = "miguel@exemplo.pt", entrada = "18/12/2026", saida = "20/12/2026",
+                noites = 2, total = 36.0
+            ),
             onVerReservas = {},
             onVoltar = {}
         )

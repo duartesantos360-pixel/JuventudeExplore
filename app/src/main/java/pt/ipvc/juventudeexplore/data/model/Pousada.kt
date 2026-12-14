@@ -56,3 +56,10 @@ enum class TipoQuarto(@StringRes val titulo: Int, @StringRes val descricao: Int)
     DUPLO(R.string.quarto_duplo, R.string.quarto_ate_2),
     PRIVADO(R.string.quarto_privado, R.string.quarto_ate_2)
 }
+
+/** Preço de uma noite neste tipo de quarto (null = a pousada não tem este quarto). */
+fun Pousada.precoNoite(tipo: TipoQuarto): Double? = when (tipo) {
+    TipoQuarto.DORMITORIO -> precos.dormitorio
+    TipoQuarto.DUPLO -> precos.duplo
+    TipoQuarto.PRIVADO -> precos.privado
+}
