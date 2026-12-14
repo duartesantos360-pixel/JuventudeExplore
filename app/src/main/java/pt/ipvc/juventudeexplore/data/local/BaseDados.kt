@@ -7,10 +7,17 @@ import androidx.room.RoomDatabase
 
 // A base de dados local da app (ficheiro "juventude_explore.db" no telemovel).
 // entities: as tabelas. version: sobe sempre que se muda uma tabela.
-@Database(entities = [FavoritoEntidade::class], version = 1, exportSchema = false)
+// CP4 (Mota): tabela nova "reservas", por isso a versao passou de 1 para 2
+@Database(
+    entities = [FavoritoEntidade::class, ReservaEntidade::class],
+    version = 2,
+    exportSchema = false
+)
 abstract class BaseDados : RoomDatabase() {
 
     abstract fun favoritoDao(): FavoritoDao
+
+    abstract fun reservaDao(): ReservaDao
 
     companion object {
         // Uma so ligacao a base de dados para a app toda
