@@ -60,6 +60,7 @@ import pt.ipvc.juventudeexplore.ui.viewmodel.PerfilViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.PousadaViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.ReservaViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.ReservasViewModel
+import pt.ipvc.juventudeexplore.ui.viewmodel.RoteiroViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.RoteirosViewModel
 
 private data class ItemMenu(val rota: String, val titulo: Int, val icone: ImageVector)
@@ -306,9 +307,26 @@ fun JuventudeExploreApp() {
             composable(
                 Rotas.ROTEIRO,
                 arguments = listOf(navArgument("id") { type = NavType.IntType })
-            ) { entrada ->
+            ) {
+                // CP4: bussola e localizacao no Roteiro a pe (RoteiroViewModel)
+                val vm: RoteiroViewModel = viewModel()
+                val estado by vm.uiState.collectAsState()
+                val pedirLocalizacao = lembrarPedidoLocalizacao { concedida -> if (concedida) vm.ligarSensores() }
+                // Os sensores so estao ligados enquanto este ecra esta aberto
+                DisposableEffect(Unit) {
+                    vm.ligarSensores()
+                    onDispose { vm.desligarSensores() }
+                }
                 RoteiroDetalheScreen(
-                    roteiroId = entrada.arguments?.getInt("id") ?: 0,
+                    roteiro = estado.roteiro,
+                    pousada = estado.pousada,
+                    paragem = estado.paragem,
+                    anguloSeta = estado.anguloSeta,
+                    distanciaKm = estado.distanciaKm,
+                    temBussola = estado.temBussola,
+                    temPosicao = estado.posicao != null,
+                    onEscolherParagem = { vm.escolherParagem(it) },
+                    onUsarLocalizacao = { if (vm.precisaPermissao()) pedirLocalizacao() else vm.ligarSensores() },
                     onVoltar = { navController.voltar() }
                 )
             }
