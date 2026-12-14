@@ -54,6 +54,8 @@ import pt.ipvc.juventudeexplore.ui.viewmodel.ExplorarViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.MapaViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.PerfilViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.PousadaViewModel
+import pt.ipvc.juventudeexplore.ui.viewmodel.ReservaViewModel
+import pt.ipvc.juventudeexplore.ui.viewmodel.ReservasViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.RoteirosViewModel
 
 private data class ItemMenu(val rota: String, val titulo: Int, val icone: ImageVector)
@@ -175,8 +177,13 @@ fun JuventudeExploreApp() {
                 )
             }
             composable(Rotas.RESERVAS) {
+                // CP4: as reservas vem do Room, pelo ReservasViewModel
+                val vm: ReservasViewModel = viewModel()
+                val estado by vm.uiState.collectAsState()
                 ReservasScreen(
+                    reservas = estado.reservas,
                     onAbrirPousada = { navController.navigate(Rotas.pousada(it)) },
+                    onCancelar = { vm.cancelar(it) },
                     onExplorar = { navController.irParaSeparador(Rotas.EXPLORAR) }
                 )
             }
@@ -225,9 +232,24 @@ fun JuventudeExploreApp() {
             composable(
                 Rotas.RESERVA,
                 arguments = listOf(navArgument("id") { type = NavType.IntType })
-            ) { entrada ->
+            ) {
+                // CP4: o ReservaViewModel recebe o "id" pelo SavedStateHandle e grava no Room
+                val vm: ReservaViewModel = viewModel()
+                val estado by vm.uiState.collectAsState()
                 ReservaScreen(
-                    pousadaId = entrada.arguments?.getInt("id") ?: 0,
+                    pousada = estado.pousada,
+                    entrada = estado.entrada,
+                    saida = estado.saida,
+                    tipo = estado.tipo,
+                    nome = estado.nome,
+                    email = estado.email,
+                    erro = estado.erro,
+                    aGravar = estado.aGravar,
+                    reservaConfirmada = estado.confirmada,
+                    onTipo = { vm.mudarTipo(it) },
+                    onNome = { vm.mudarNome(it) },
+                    onEmail = { vm.mudarEmail(it) },
+                    onConfirmar = { vm.confirmar() },
                     onVoltar = { navController.voltar() },
                     onVerReservas = { navController.irParaSeparador(Rotas.RESERVAS) }
                 )
