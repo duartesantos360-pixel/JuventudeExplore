@@ -8,6 +8,7 @@ object Rotas {
     const val RESERVAS = "reservas"
     const val PERFIL = "perfil"
     const val CONTA = "conta"
+    const val PASSAPORTE = "passaporte"
     const val POUSADA = "pousada/{id}"
     const val COMO_CHEGAR = "comochegar/{id}"
     const val ROTEIRO = "roteiro/{id}"

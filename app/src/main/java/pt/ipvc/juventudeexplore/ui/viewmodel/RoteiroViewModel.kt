@@ -15,9 +15,13 @@ import pt.ipvc.juventudeexplore.data.dispositivo.LocalizacaoRepositorio
 import pt.ipvc.juventudeexplore.data.model.Posicao
 import pt.ipvc.juventudeexplore.data.model.Pousada
 import pt.ipvc.juventudeexplore.data.model.Roteiro
+import pt.ipvc.juventudeexplore.data.repository.CarimbosRepositorio
 import pt.ipvc.juventudeexplore.data.repository.JuventudeRepositorio
 import pt.ipvc.juventudeexplore.util.distanciaKm
 import pt.ipvc.juventudeexplore.util.rumoGraus
+
+// Extra (passaporte): distancia para ganhar um carimbo (30 m)
+private const val DISTANCIA_CARIMBO_KM = 0.03
 
 // O que o ecra Roteiro a pe mostra
 data class RoteiroUiState(
@@ -34,7 +38,9 @@ data class RoteiroUiState(
     // distancia ate a paragem, em km
     val distanciaKm: Double? = null,
     // false se o telemovel nao tiver bussola
-    val temBussola: Boolean = true
+    val temBussola: Boolean = true,
+    // Extra (passaporte): mensagem quando se ganha um carimbo (null = nada a mostrar)
+    val carimboGanho: String? = null
 )
 
 // CP4: ViewModel do ecra Roteiro a pe (bussola + localizacao).
@@ -46,6 +52,7 @@ class RoteiroViewModel(
     private val repositorio = JuventudeRepositorio.instancia
     private val localizacao = LocalizacaoRepositorio(aplicacao)
     private val bussola = BussolaRepositorio(aplicacao)
+    private val carimbos = CarimbosRepositorio.obter(aplicacao)
     private val roteiroId: Int = estadoGuardado["id"] ?: 0
 
     private val _uiState = MutableStateFlow(RoteiroUiState())
@@ -87,7 +94,20 @@ class RoteiroViewModel(
                 localizacao.posicoes().collect { posicao ->
                     _uiState.update { it.copy(posicao = posicao) }
                     recalcular()
+                    verificarCarimbos(posicao)
                 }
+            }
+        }
+    }
+
+    // Extra (passaporte): a menos de 30 m de um ponto do roteiro, ganha-se o carimbo.
+    // So mostra a mensagem se for um carimbo novo.
+    private suspend fun verificarCarimbos(posicao: Posicao) {
+        val roteiro = _uiState.value.roteiro ?: return
+        roteiro.pontos.forEachIndexed { i, ponto ->
+            val km = distanciaKm(posicao.latitude, posicao.longitude, ponto.latitude, ponto.longitude)
+            if (km < DISTANCIA_CARIMBO_KM && carimbos.carimbar(roteiro.id, i)) {
+                _uiState.update { it.copy(carimboGanho = "Ganhaste o carimbo: ${ponto.nome}!") }
             }
         }
     }
