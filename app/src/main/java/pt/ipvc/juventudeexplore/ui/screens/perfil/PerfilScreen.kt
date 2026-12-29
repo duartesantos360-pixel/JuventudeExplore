@@ -38,6 +38,7 @@ import pt.ipvc.juventudeexplore.R
 import pt.ipvc.juventudeexplore.data.DadosExemplo
 import pt.ipvc.juventudeexplore.data.model.Pousada
 import pt.ipvc.juventudeexplore.ui.components.BotaoAzul
+import pt.ipvc.juventudeexplore.ui.components.BotaoContorno
 import pt.ipvc.juventudeexplore.ui.components.Cabecalho
 import pt.ipvc.juventudeexplore.ui.components.CartaoPousada
 import pt.ipvc.juventudeexplore.ui.components.ChipFiltro
@@ -56,7 +57,9 @@ fun PerfilScreen(
     favoritas: List<Pousada>,
     onAbrirPousada: (Int) -> Unit,
     onReservar: (Int) -> Unit,
-    onEntrar: () -> Unit
+    onEntrar: () -> Unit,
+    // Extra: abre o passaporte dos roteiros
+    onPassaporte: () -> Unit = {}
 ) {
     // 0 = igual ao telemóvel, 1 = claro, 2 = escuro (por agora só muda o botão escolhido)
     var aparencia by rememberSaveable { mutableStateOf(0) }
@@ -107,13 +110,24 @@ fun PerfilScreen(
                 }
                 if (nomeSessao != null) {
                     // Com sessao iniciada: o botao abre a conta (para terminar a sessao)
-                    Text("Tens a sessão iniciada. As favoritas ficam guardadas neste telemóvel.", style = MaterialTheme.typography.bodySmall, color = Cinzento)
+                    Text("Tens a sessão iniciada. As favoritas e as reservas ficam guardadas também na tua conta.", style = MaterialTheme.typography.bodySmall, color = Cinzento)
                     BotaoAzul("A minha conta", onClick = onEntrar, modifier = Modifier.fillMaxWidth())
                 } else {
                     Text(stringResource(R.string.perfil_sem_conta), style = MaterialTheme.typography.bodySmall, color = Cinzento)
                     BotaoAzul(stringResource(R.string.perfil_entrar), onClick = onEntrar, modifier = Modifier.fillMaxWidth())
                 }
             }
+        }
+
+        // Extra: passaporte dos roteiros a pé
+        item {
+            BotaoContorno(
+                "O meu passaporte",
+                onClick = onPassaporte,
+                modifier = Modifier
+                    .padding(horizontal = 20.dp)
+                    .fillMaxWidth()
+            )
         }
 
         // Aparência

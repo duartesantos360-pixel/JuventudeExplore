@@ -44,6 +44,7 @@ import pt.ipvc.juventudeexplore.ui.components.ErroCarregamento
 import pt.ipvc.juventudeexplore.ui.screens.explorar.ExplorarScreen
 import pt.ipvc.juventudeexplore.ui.screens.mapa.MapaScreen
 import pt.ipvc.juventudeexplore.ui.screens.perfil.ContaScreen
+import pt.ipvc.juventudeexplore.ui.screens.passaporte.PassaporteScreen
 import pt.ipvc.juventudeexplore.ui.screens.perfil.PerfilScreen
 import pt.ipvc.juventudeexplore.ui.screens.pousada.ComoChegarScreen
 import pt.ipvc.juventudeexplore.ui.screens.pousada.PousadaDetalheScreen
@@ -56,6 +57,7 @@ import pt.ipvc.juventudeexplore.ui.theme.Branco
 import pt.ipvc.juventudeexplore.ui.theme.Cinzento
 import pt.ipvc.juventudeexplore.ui.viewmodel.ExplorarViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.MapaViewModel
+import pt.ipvc.juventudeexplore.ui.viewmodel.PassaporteViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.PerfilViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.PousadaViewModel
 import pt.ipvc.juventudeexplore.ui.viewmodel.ReservaViewModel
@@ -232,13 +234,26 @@ fun JuventudeExploreApp() {
                     favoritas = estado.favoritas,
                     onAbrirPousada = { navController.navigate(Rotas.pousada(it)) },
                     onReservar = { navController.navigate(Rotas.reserva(it)) },
-                    onEntrar = { navController.navigate(Rotas.CONTA) }
+                    onEntrar = { navController.navigate(Rotas.CONTA) },
+                    onPassaporte = { navController.navigate(Rotas.PASSAPORTE) }
                 )
             }
 
             // ---------- Ecrãs abertos a partir dos separadores ----------
             composable(Rotas.CONTA) {
                 ContaScreen(onVoltar = { navController.voltar() })
+            }
+            // Extra: passaporte dos roteiros (carimbos guardados no Room)
+            composable(Rotas.PASSAPORTE) {
+                val vm: PassaporteViewModel = viewModel()
+                val estado by vm.uiState.collectAsState()
+                PassaporteScreen(
+                    roteiros = estado.roteiros,
+                    carimbos = estado.carimbos,
+                    pontos = estado.pontos,
+                    onAbrirRoteiro = { navController.navigate(Rotas.roteiro(it)) },
+                    onVoltar = { navController.voltar() }
+                )
             }
             composable(
                 Rotas.POUSADA,
