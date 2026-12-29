@@ -17,6 +17,8 @@ room = "2.6.1"
 ksp = "2.0.21-1.0.28"
 # CP4: localizacao (GPS) dos servicos Google
 playServicesLocation = "21.3.0"
+# Final: WorkManager (sincronizar com o Firestore quando houver internet)
+work = "2.10.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -49,6 +51,8 @@ androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = 
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 # Localizacao (CP4): FusedLocationProviderClient
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
+# WorkManager (final): tarefas em segundo plano que o Android garante que correm
+androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

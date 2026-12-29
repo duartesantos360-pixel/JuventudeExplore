@@ -18,8 +18,9 @@ class FavoritosRepositorio(private val dao: FavoritoDao) {
 
     // Marca ou desmarca uma pousada
     suspend fun mudarFavorito(pousadaId: Int, favorito: Boolean) {
+        // Fica marcado como "por sincronizar" ate a sincronizacao o enviar
         if (favorito) dao.adicionar(FavoritoEntidade(pousadaId))
-        else dao.remover(pousadaId)
+        else dao.marcarApagado(pousadaId)
     }
 
     companion object {
