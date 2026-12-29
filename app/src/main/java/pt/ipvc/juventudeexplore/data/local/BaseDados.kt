@@ -9,9 +9,10 @@ import androidx.room.RoomDatabase
 // entities: as tabelas. version: sobe sempre que se muda uma tabela.
 // CP4 (Mota): tabela nova "reservas", por isso a versao passou de 1 para 2
 // Final (sincronizacao): colunas novas "sincronizado" e "apagado", versao 3
+// Extra (passaporte): tabela nova "carimbos", versao 4
 @Database(
-    entities = [FavoritoEntidade::class, ReservaEntidade::class],
-    version = 3,
+    entities = [FavoritoEntidade::class, ReservaEntidade::class, CarimboEntidade::class],
+    version = 4,
     exportSchema = false
 )
 abstract class BaseDados : RoomDatabase() {
@@ -19,6 +20,8 @@ abstract class BaseDados : RoomDatabase() {
     abstract fun favoritoDao(): FavoritoDao
 
     abstract fun reservaDao(): ReservaDao
+
+    abstract fun carimboDao(): CarimboDao
 
     companion object {
         // Uma so ligacao a base de dados para a app toda
