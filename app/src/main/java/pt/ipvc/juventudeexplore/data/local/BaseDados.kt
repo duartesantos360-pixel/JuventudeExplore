@@ -8,9 +8,10 @@ import androidx.room.RoomDatabase
 // A base de dados local da app (ficheiro "juventude_explore.db" no telemovel).
 // entities: as tabelas. version: sobe sempre que se muda uma tabela.
 // CP4 (Mota): tabela nova "reservas", por isso a versao passou de 1 para 2
+// Final (sincronizacao): colunas novas "sincronizado" e "apagado", versao 3
 @Database(
     entities = [FavoritoEntidade::class, ReservaEntidade::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class BaseDados : RoomDatabase() {

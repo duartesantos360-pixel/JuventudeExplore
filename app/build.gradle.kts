@@ -65,5 +65,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     // Localizacao (CP4): posicao do telemovel (GPS / rede)
     implementation(libs.play.services.location)
+    // WorkManager (final): sincronizacao com o Firestore em segundo plano
+    implementation(libs.androidx.work.runtime.ktx)
     debugImplementation(libs.androidx.ui.tooling)
 }

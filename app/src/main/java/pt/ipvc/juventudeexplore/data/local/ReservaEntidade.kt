@@ -20,9 +20,18 @@ data class ReservaEntidade(
     val noites: Int,
     val total: Double,
     // quando foi feita (para mostrar as mais recentes primeiro)
-    val criadaEm: Long = System.currentTimeMillis()
+    val criadaEm: Long = System.currentTimeMillis(),
+    // Final (sincronizacao): false = ainda nao foi enviada para o Firestore
+    val sincronizado: Boolean = false,
+    // Final (sincronizacao): true = foi cancelada, mas o Firestore ainda nao sabe
+    val apagado: Boolean = false
 )
 
 // Codigo que aparece ao utilizador, feito a partir do numero: 7 -> "JE-0007"
 val ReservaEntidade.codigo: String
     get() = String.format(Locale.ROOT, "JE-%04d", id)
+
+// Final: nome do documento no Firestore. O id do Room pode repetir-se noutro telemovel,
+// por isso usa-se o momento em que a reserva foi feita.
+val ReservaEntidade.idNuvem: String
+    get() = criadaEm.toString()
