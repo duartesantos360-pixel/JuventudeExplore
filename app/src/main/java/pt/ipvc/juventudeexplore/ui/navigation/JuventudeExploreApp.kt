@@ -342,7 +342,8 @@ fun JuventudeExploreApp() {
                     temPosicao = estado.posicao != null,
                     onEscolherParagem = { vm.escolherParagem(it) },
                     onUsarLocalizacao = { if (vm.precisaPermissao()) pedirLocalizacao() else vm.ligarSensores() },
-                    onVoltar = { navController.voltar() }
+                    onVoltar = { navController.voltar() },
+                    carimboGanho = estado.carimboGanho
                 )
             }
         }

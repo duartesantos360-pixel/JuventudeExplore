@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clipToBounds
@@ -77,7 +78,9 @@ fun RoteiroDetalheScreen(
     temPosicao: Boolean,
     onEscolherParagem: (Int) -> Unit,
     onUsarLocalizacao: () -> Unit,
-    onVoltar: () -> Unit
+    onVoltar: () -> Unit,
+    // Extra (passaporte): "Ganhaste o carimbo: ..." (null = nada)
+    carimboGanho: String? = null
 ) {
     val context = LocalContext.current
 
@@ -123,6 +126,19 @@ fun RoteiroDetalheScreen(
                 EtiquetaTriangulo(stringResource(R.string.rotd_etiqueta), cor = Laranja)
                 Spacer(Modifier.height(8.dp))
                 TituloDestaque(roteiro.nome, tamanho = 19)
+            }
+
+            // Extra (passaporte): aviso quando se ganha um carimbo
+            if (carimboGanho != null) {
+                Text(
+                    "🏅 $carimboGanho",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Laranja)
+                        .padding(12.dp)
+                )
             }
 
             // CP4: seta que aponta para a paragem escolhida
